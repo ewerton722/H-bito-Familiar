@@ -1,0 +1,2053 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hábito Familiar - Livro Digital</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/turn.js/3/turn.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        /* Estilos globais */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', serif;
+            background: none; /* Sem fundo */
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 0; /* Removido padding */
+            margin: 0;
+            overflow: hidden;
+            width: 100vw; /* Largura total da viewport */
+            height: 100vh; /* Altura total da viewport */
+        }
+
+        /* Estilos do contêiner do livro */
+        .book-container {
+            position: relative;
+            box-shadow: none; /* Removida sombra */
+            border-radius: 0; /* Removido border-radius */
+            overflow: hidden; /* Garantir que o conteúdo não vaze */
+            background: transparent;
+            z-index: 1;
+            width: 100vw; /* Largura total da viewport */
+            height: 100vh; /* Altura total da viewport */
+            display: flex; /* Para centralizar o livro */
+            justify-content: center;
+            align-items: center;
+        }
+
+        #book {
+            /* Largura e altura serão definidas por JavaScript para responsividade */
+            background: #fff;
+            cursor: grab; /* Cursor padrão para arrastar */
+        }
+
+        #book:active {
+            cursor: grabbing;
+        }
+
+        /* Estilos para o cursor nas páginas */
+        /* Estas classes são geradas dinamicamente pelo turn.js, apenas para garantir o cursor */
+        .turn-page {
+            cursor: grab !important;
+        }
+
+        .turn-page:hover {
+            cursor: grab !important;
+        }
+
+        .turn-page:active {
+            cursor: grabbing !important;
+        }
+
+        /* Estilos das páginas individuais */
+        .page {
+            width: 100%; /* Ocupa 100% da largura do contêiner #book */
+            height: 100%; /* Ocupa 100% da altura do contêiner #book */
+            background: #fefefe;
+            padding: 40px; /* Padding padrão */
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background-image: 
+                radial-gradient(circle at 20px 50px, #f9f9f9 2px, transparent 2px),
+                radial-gradient(circle at 80px 50px, #f9f9f9 2px, transparent 2px);
+            background-size: 100px 100px;
+            overflow-y: auto; /* Permite scroll em páginas com muito conteúdo */
+            scrollbar-width: none; /* Esconde a scrollbar para Firefox */
+            -ms-overflow-style: none; /* Esconde a scrollbar para IE/Edge */
+        }
+
+        .page::-webkit-scrollbar {
+            display: none; /* Esconde a scrollbar para Chrome/Safari */
+        }
+
+        .page::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(to bottom, #e0e0e0 0%, #f0f0f0 50%, #e0e0e0 100%);
+        }
+
+        /* Estilos da capa */
+        .cover {
+            background: linear-gradient(135deg, #2C5530 0%, #4A7C59 100%);
+            color: white;
+            text-align: center;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cover::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="2" fill="rgba(255,255,255,0.1)"/></svg>');
+            background-size: 50px 50px;
+        }
+
+        .cover h1 {
+            font-size: 3.5rem;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            z-index: 1;
+            position: relative;
+        }
+
+        .cover .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            z-index: 1;
+            position: relative;
+        }
+
+        /* Títulos das páginas internas */
+        .page-title {
+            font-size: 2.5rem;
+            color: #2C5530;
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 3px solid #4A7C59;
+            padding-bottom: 15px;
+        }
+
+        /* Seção do dia do cardápio */
+        .day-section {
+            margin-bottom: 25px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            border-left: 4px solid #4A7C59;
+        }
+
+        .day-title {
+            font-size: 1.3rem;
+            color: #2C5530;
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Botão de edição */
+        .edit-btn {
+            background: #4A7C59;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: background 0.3s;
+        }
+
+        .edit-btn:hover {
+            background: #2C5530;
+        }
+
+        /* Itens de refeição */
+        .meal-item {
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+
+        .meal-label {
+            font-weight: bold;
+            color: #2C5530;
+        }
+
+        /* Seções de compras */
+        .shopping-section {
+            margin-bottom: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            border-left: 4px solid #4A7C59;
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            color: #2C5530;
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .item-list {
+            display: grid;
+            gap: 8px;
+        }
+
+        .item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            background: white;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .item-name {
+            flex: 1;
+        }
+
+        .item-price {
+            color: #2C5530;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        .remove-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 2px 6px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 0.7rem;
+            margin-left: 10px;
+            transition: background 0.3s;
+        }
+
+        .remove-btn:hover {
+            background: #c82333;
+        }
+
+        /* Seção total de compras */
+        .total-section {
+            background: #2C5530;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .total-price {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        /* Botão de adicionar item */
+        .add-item-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.3s;
+        }
+
+        .add-item-btn:hover {
+            background: #218838;
+        }
+
+        /* Número da página */
+        .page-number {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        /* Estilos responsivos */
+        @media (max-width: 768px) {
+            .page {
+                padding: 15px; /* Reduzir padding em telas menores */
+            }
+            
+            .cover h1 {
+                font-size: 2.5rem;
+            }
+            
+            .page-title {
+                font-size: 2rem;
+            }
+
+            .day-title, .section-title {
+                font-size: 1.1rem;
+            }
+
+            .meal-item, .item, .tracking-item-real-price {
+                font-size: 0.85rem;
+            }
+
+            .modal-content {
+                width: 95%; /* Modais ocupam mais largura em telas pequenas */
+                padding: 15px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .page {
+                padding: 10px; /* Reduzir ainda mais o padding para telas muito pequenas */
+            }
+
+            .cover h1 {
+                font-size: 2rem;
+            }
+            
+            .page-title {
+                font-size: 1.8rem;
+            }
+
+            .day-title, .section-title {
+                font-size: 1rem;
+            }
+
+            .meal-item, .item, .tracking-item-real-price {
+                font-size: 0.8rem;
+            }
+            
+            .modal-content {
+                padding: 10px;
+            }
+        }
+
+
+        /* Estilos do modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            padding: 20px;
+            border-radius: 10px;
+            width: 80%;
+            max-width: 500px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            position: relative;
+        }
+        
+        .modal-content h3 {
+            color: #2C5530;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .modal input, .modal textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        
+        .modal label {
+            font-weight: bold;
+            color: #555;
+            display: block;
+            margin-top: 10px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        .modal-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .save-btn {
+            background: #28a745;
+            color: white;
+        }
+        .save-btn:hover { background: #218838; transform: translateY(-1px); box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+
+        .cancel-btn {
+            background: #6c757d;
+            color: white;
+        }
+        .cancel-btn:hover { background: #5a6268; transform: translateY(-1px); box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        
+        .confirm-btn {
+            background: #007bff;
+            color: white;
+        }
+        .confirm-btn:hover { background: #0069d9; transform: translateY(-1px); box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+
+        .danger-btn {
+            background: #dc3545;
+            color: white;
+        }
+        .danger-btn:hover { background: #c82333; transform: translateY(-1px); box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+
+        /* Estilos para a página de acompanhamento de compras */
+        .shopping-tracking-section {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .search-input-container {
+            position: relative;
+        }
+
+        .search-suggestions {
+            position: absolute;
+            background: white;
+            border: 1px solid #ddd;
+            width: 100%;
+            max-height: 150px;
+            overflow-y: auto;
+            z-index: 10;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .search-suggestions div {
+            padding: 10px;
+            cursor: pointer;
+            border-bottom: 1px solid #eee;
+        }
+
+        .search-suggestions div:last-child {
+            border-bottom: none;
+        }
+
+        .search-suggestions div:hover {
+            background: #f0f0f0;
+        }
+
+        .tracking-item-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .tracking-item {
+            display: flex;
+            align-items: center;
+            background: #ffffff;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+            border-left: 4px solid #4A7C59;
+        }
+
+        .tracking-item-details {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .tracking-item-name {
+            font-weight: bold;
+            color: #2C5530;
+            font-size: 1rem;
+        }
+
+        .tracking-item-real-price {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .tracking-item-controls {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-left: 15px;
+        }
+
+        .quantity-btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.1rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background 0.2s;
+        }
+
+        .quantity-btn:hover {
+            background: #0056b3;
+        }
+
+        .quantity-display {
+            font-weight: bold;
+            margin: 0 5px;
+            min-width: 20px;
+            text-align: center;
+        }
+
+        .tracking-item-total {
+            font-weight: bold;
+            color: #2C5530;
+            margin-left: 10px;
+            min-width: 60px;
+            text-align: right;
+        }
+        
+        .add-new-tracking-item-btn {
+            background: #17a2b8;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.3s;
+            margin-top: 10px;
+        }
+        .add-new-tracking-item-btn:hover {
+            background: #138496;
+        }
+
+        .tracking-actions {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .tracking-total-display {
+            background: #2C5530;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+
+        /* Estilos para a página de resultados */
+        .results-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .result-card-summary {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            border-left: 44px solid #4A7C59;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.2s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .result-card-summary:hover {
+            background: #e9ecef;
+            transform: translateY(-2px);
+        }
+
+        .result-card-summary h4 {
+            color: #2C5530;
+            margin-bottom: 5px;
+        }
+
+        .result-card-summary p {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        /* Modal de Detalhes da Compra */
+        #purchaseDetailModal .modal-content {
+            max-width: 600px;
+        }
+        
+        #purchaseDetailModal .purchase-detail-card {
+            background: #ffffff;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border-top: 5px solid #4A7C59;
+        }
+
+        #purchaseDetailModal .purchase-detail-card h3 {
+            color: #2C5530;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+        }
+
+        #purchaseDetailModal .detail-group {
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px dashed #eee;
+        }
+        
+        #purchaseDetailModal .detail-group:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+            margin-bottom: 0;
+        }
+
+        #purchaseDetailModal .detail-group strong {
+            color: #2C5530;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        #purchaseDetailModal .detail-group span {
+            display: block;
+            color: #555;
+            font-size: 0.95rem;
+        }
+        
+        #purchaseDetailModal .detail-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+            color: #666;
+        }
+        
+        #purchaseDetailModal .detail-item .item-info {
+            flex-grow: 1;
+        }
+        
+        #purchaseDetailModal .detail-item .item-qty-price {
+            text-align: right;
+            font-weight: bold;
+            color: #2C5530;
+            min-width: 80px;
+        }
+
+        #purchaseDetailModal .final-total {
+            text-align: center;
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: #2C5530;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 2px solid #4A7C59;
+        }
+        
+        #purchaseDetailModal .share-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        #purchaseDetailModal .share-btn {
+            background: #2C5530;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        #purchaseDetailModal .share-btn:hover {
+            background: #4A7C59;
+        }
+        
+        #purchaseDetailModal .close-modal-btn {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 1.8rem;
+            color: #aaa;
+            cursor: pointer;
+        }
+        #purchaseDetailModal .close-modal-btn:hover {
+            color: #777;
+        }
+
+        /* Estilos para o contador da pausa */
+        .countdown-display {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #2C5530;
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .purchase-location-select, .add-new-location-input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="book-container">
+        <div id="book">
+            <!-- Página 1: Capa -->
+            <div class="page cover">
+                <h1>Hábito Familiar</h1>
+                <p class="subtitle">Seu guia completo de organização familiar</p>
+                <!-- As dicas de navegação foram removidas do HTML nesta versão, conforme pedido anterior -->
+            </div>
+
+            <!-- Página 2: Cardápio Semanal (parte 1) -->
+            <div class="page" id="menu-page-1">
+                <h2 class="page-title">Cardápio Semanal</h2>
+                
+                <div class="day-section" data-day="segunda">
+                    <div class="day-title">
+                        Segunda-feira
+                        <button class="edit-btn" onclick="editDay('segunda')">Editar</button>
+                    </div>
+                    <div class="meal-item"><span class="meal-label">Refeição:</span> <span class="meal-content"></span></div>
+                    <div class="meal-item"><span class="meal-label">Fruta:</span> <span class="fruit-content"></span></div>
+                    <div class="meal-item"><span class="meal-label">Suco:</span> <span class="juice-content"></span></div>
+                </div>
+
+                <div class="day-section" data-day="terca">
+                    <div class="day-title">
+                        Terça-feira
+                        <button class="edit-btn" onclick="editDay('terca')">Editar</button>
+                    </div>
+                    <div class="meal-item"><span class="meal-label">Refeição:</span> <span class="meal-content"></span></div>
+                    <div class="meal-item"><span class="meal-label">Fruta:</span> <span class="fruit-content"></span></div>
+                    <div class="meal-item"><span class="meal-label">Suco:</span> <span class="juice-content"></span></div>
+                </div>
+
+                <div class="day-section" data-day="quarta">
+                    <div class="day-title">
+                        Quarta-feira
+                        <button class="edit-btn" onclick="editDay('quarta')">Editar</button>
+                    </div>
+                    <div class="meal-item"><span class="meal-label">Refeição:</span> <span class="meal-content"></span></div>
+                    <div class="meal-item"><span class="meal-label">Fruta:</span> <span class="fruit-content"></span></div>
+                    <div class="meal-item"><span class="meal-label">Suco:</span> <span class="juice-content"></span></div>
+                </div>
+
+                <div class="page-number">2</div>
+            </div>
+
+            <!-- Página 3: Cardápio Semanal (parte 2) -->
+            <div class="page" id="menu-page-2">
+                <h2 class="page-title">Cardápio Semanal</h2>
+                
+                <div class="day-section" data-day="quinta">
+                    <div class="day-title">
+                        Quinta-feira
+                        <button class="edit-btn" onclick="editDay('quinta')">Editar</button>
+                    </div>
+                    <div class="meal-item"><span class="meal-label">Refeição:</span> <span class="meal-content"></span></div>
+                    <div class="meal-item"><span class="meal-label">Fruta:</span> <span class="fruit-content"></span></div>
+                    <div class="meal-item"><span class="meal-label">Suco:</span> <span class="juice-content"></span></div>
+                </div>
+
+                <div class="day-section" data-day="sexta">
+                    <div class="day-title">
+                        Sexta-feira
+                        <button class="edit-btn" onclick="editDay('sexta')">Editar</button>
+                    </div>
+                    <div class="meal-item"><span class="meal-label">Refeição:</span> <span class="meal-content"></span></div>
+                    <div class="meal-item"><span class="meal-label">Fruta:</span> <span class="fruit-content"></span></div>
+                    <div class="meal-item"><span class="meal-label">Suco:</span> <span class="juice-content"></span></div>
+                </div>
+
+                <div class="day-section" data-day="sabado">
+                    <div class="day-title">
+                        Sábado
+                        <button class="edit-btn" onclick="editDay('sabado')">Editar</button>
+                    </div>
+                    <div class="meal-item"><span class="meal-label">Refeição:</span> <span class="meal-content"></span></div>
+                    <div class="meal-item"><span class="meal-label">Fruta:</span> <span class="fruit-content"></span></div>
+                    <div class="meal-item"><span class="meal-label">Suco:</span> <span class="juice-content"></span></div>
+                </div>
+
+                <div class="day-section" data-day="domingo">
+                    <div class="day-title">
+                        Domingo
+                        <button class="edit-btn" onclick="editDay('domingo')">Editar</button>
+                    </div>
+                    <div class="meal-item"><span class="meal-label">Refeição:</span> <span class="meal-content"></span></div>
+                    <div class="meal-item"><span class="meal-label">Fruta:</span> <span class="fruit-content"></span></div>
+                    <div class="meal-item"><span class="meal-label">Suco:</span> <span class="juice-content"></span></div>
+                </div>
+
+                <div class="page-number">3</div>
+            </div>
+
+            <!-- Página 4: Lista de Compras (parte 1) -->
+            <div class="page" id="shopping-list-page-1">
+                <h2 class="page-title">Lista de Compras</h2>
+                
+                <div class="shopping-section">
+                    <div class="section-title">
+                        Supermercado
+                        <button class="add-item-btn" onclick="addItem('supermercado')">+ Adicionar</button>
+                    </div>
+                    <div class="item-list" id="supermercado-items">
+                        <!-- Itens serão carregados via JS -->
+                    </div>
+                </div>
+
+                <div class="shopping-section">
+                    <div class="section-title">
+                        Feira / Hortifruti
+                        <button class="add-item-btn" onclick="addItem('feira')">+ Adicionar</button>
+                    </div>
+                    <div class="item-list" id="feira-items">
+                        <!-- Itens serão carregados via JS -->
+                    </div>
+                </div>
+
+                <div class="page-number">4</div>
+            </div>
+
+            <!-- Página 5: Lista de Compras (parte 2) -->
+            <div class="page" id="shopping-list-page-2">
+                <h2 class="page-title">Lista de Compras</h2>
+                
+                <div class="shopping-section">
+                    <div class="section-title">
+                        Farmácia
+                        <button class="add-item-btn" onclick="addItem('farmacia')">+ Adicionar</button>
+                    </div>
+                    <div class="item-list" id="farmacia-items">
+                        <!-- Itens serão carregados via JS -->
+                    </div>
+                </div>
+
+                <div class="shopping-section">
+                    <div class="section-title">
+                        Peixaria
+                        <button class="add-item-btn" onclick="addItem('peixaria')">+ Adicionar</button>
+                    </div>
+                    <div class="item-list" id="peixaria-items">
+                        <!-- Itens serão carregados via JS -->
+                    </div>
+                </div>
+
+                <div class="total-section">
+                    <div>Total Estimado:</div>
+                    <div class="total-price" id="total-price">R$ 0,00</div>
+                </div>
+
+                <div class="page-number">5</div>
+            </div>
+
+            <!-- Página 6: Acompanhamento das Compras -->
+            <div class="page" id="tracking-page">
+                <h2 class="page-title">Acompanhamento das Compras</h2>
+
+                <label for="purchase-location-select">Local da Compra:</label>
+                <select id="purchase-location-select" class="purchase-location-select" onchange="handleLocationChange(this.value)">
+                    <option value="supermercado">Supermercado</option>
+                    <option value="feira">Feira / Hortifruti</option>
+                    <option value="farmacia">Farmácia</option>
+                    <option value="peixaria">Peixaria</option>
+                    <option value="new-location">Adicionar Novo Local...</option>
+                </select>
+                <input type="text" id="add-new-location-input" class="add-new-location-input" placeholder="Novo Local" style="display: none;">
+                
+                <label for="tracking-item-search">Adicionar Item:</label>
+                <div class="search-input-container">
+                    <input type="text" id="tracking-item-search" placeholder="Buscar ou adicionar item..." onkeyup="filterShoppingList()" autocomplete="off">
+                    <div id="search-suggestions" class="search-suggestions" style="display: none;"></div>
+                </div>
+
+                <div id="tracking-item-list" class="tracking-item-list">
+                    <!-- Itens em acompanhamento serão adicionados aqui -->
+                </div>
+                
+                <button class="add-new-tracking-item-btn" onclick="addNewTrackingItem()" style="display: none;" id="add-custom-item-btn">Adicionar Item Personalizado</button>
+
+                <div class="tracking-total-display">
+                    Total em Tempo Real: <span id="realtime-total-price">R$ 0,00</span>
+                </div>
+
+                <div class="tracking-actions">
+                    <button class="modal-btn confirm-btn" onclick="finalizePurchase()">Finalizar a Compra</button>
+                    <button class="modal-btn cancel-btn" onclick="togglePausePurchase()" id="pause-continue-btn">Pausar Compra</button>
+                </div>
+
+                <div class="page-number">6</div>
+            </div>
+
+            <!-- Página 7: Resultados -->
+            <div class="page" id="results-page">
+                <h2 class="page-title">Results of Purchase</h2>
+                <div id="results-list" class="results-list">
+                    <p id="no-results-message" style="text-align: center; color: #777;">Nenhuma compra finalizada ainda.</p>
+                </div>
+                <div class="page-number">7</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para editar refeições -->
+    <div id="editModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h3>Editar Refeição</h3>
+            <label for="meal-input">Refeição:</label>
+            <textarea id="meal-input" rows="3"></textarea>
+            <label for="fruit-input">Fruta:</label>
+            <input type="text" id="fruit-input">
+            <label for="juice-input">Suco:</label>
+            <input type="text" id="juice-input">
+            <div class="modal-buttons">
+                <button class="modal-btn cancel-btn" onclick="closeModal('editModal')">Cancelar</button>
+                <button class="modal-btn save-btn" onclick="saveMeal()">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para adicionar item à Lista de Compras -->
+    <div id="addItemModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h3>Adicionar Item à Lista</h3>
+            <label for="item-name-input">Nome do item:</label>
+            <input type="text" id="item-name-input">
+            <!-- Removido o campo de preço daqui, o preço será definido na página de acompanhamento -->
+            <div class="modal-buttons">
+                <button class="modal-btn cancel-btn" onclick="closeModal('addItemModal')">Cancelar</button>
+                <button class="modal-btn save-btn" onclick="saveItem()">Adicionar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmação para Finalizar Compra -->
+    <div id="confirmFinalizeModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h3>Confirmar Finalização</h3>
+            <p style="text-align: center; margin-bottom: 20px;">Deseja realmente finalizar esta compra?</p>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel-btn" onclick="closeModal('confirmFinalizeModal')">Não</button>
+                <button class="modal-btn confirm-btn" onclick="confirmFinalizePurchase()">Sim</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Compra Finalizada -->
+    <div id="purchaseFinishedModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h3 id="purchase-finished-message" style="text-align: center;"></h3>
+            <div class="modal-buttons" style="justify-content: center;">
+                <button class="modal-btn confirm-btn" onclick="closeModal('purchaseFinishedModal'); goToResultsPage()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Pausar Compra -->
+    <div id="pausePurchaseModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h3>Pausar Compra</h3>
+            <p style="text-align: center;">Sua compra será pausada em:</p>
+            <div id="countdown-display" class="countdown-display">20</div>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel-btn" onclick="cancelPause()">Cancelar</button>
+                <button class="modal-btn confirm-btn" onclick="confirmPause()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Compra Pausada -->
+    <div id="purchasePausedModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h3 style="text-align: center;">Sua Compra foi pausada, podendo finalizar em outro momento.</h3>
+            <div class="modal-buttons" style="justify-content: center;">
+                <button class="modal-btn confirm-btn" onclick="closeModal('purchasePausedModal')">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Detalhes da Compra para Resultados -->
+    <div id="purchaseDetailModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="close-modal-btn" onclick="closeModal('purchaseDetailModal')">&times;</span>
+            <div class="purchase-detail-card" id="purchase-detail-card-content">
+                <h3>Detalhes da Compra</h3>
+                <div class="detail-group">
+                    <strong>Local:</strong> <span id="detail-location"></span>
+                </div>
+                <div class="detail-group">
+                    <strong>Data:</strong> <span id="detail-date"></span>
+                </div>
+                <div class="detail-group">
+                    <strong>Hora:</strong> <span id="detail-time"></span>
+                </div>
+                <div class="detail-group">
+                    <strong>Itens:</strong>
+                    <div id="detail-items-list"></div>
+                </div>
+                <div class="final-total">
+                    Total: <span id="detail-total-price"></span>
+                </div>
+            </div>
+            <div class="share-buttons">
+                <button class="share-btn" onclick="sharePurchaseDetail()">Compartilhar PNG</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variáveis de estado globais
+        let currentEditingDay = '';
+        let currentSection = '';
+        let shoppingList = {
+            supermercado: [],
+            feira: [],
+            farmacia: [],
+            peixaria: [],
+            other: [] // Para novos locais adicionados
+        };
+        let trackingItems = [];
+        let purchases = [];
+        let purchaseLocations = ['supermercado', 'feira', 'farmacia', 'peixaria'];
+        let pauseCountdownInterval = null;
+        let pausedPurchase = null; // Para armazenar a compra pausada
+        let purchaseStartedTime = null; // Para registar o início ou continuação da compra
+        let currentPurchaseLocation = 'supermercado'; // Local da compra atual
+
+        // Dados iniciais do cardápio e lista de compras
+        const initialMealData = {
+            'segunda': {
+                meal: 'Arroz, Feijão, Filé de Frango, Salada de Alface, Tomate e Cenoura ralada e Ovo cozido.',
+                fruit: 'Melancia e Maçã.',
+                juice: 'Livre'
+            },
+            'terca': {
+                meal: 'Sopa de Legumes com Queijo, Mandioquinha, Cenoura, Abóbora, Couve, Pão de padaria ou Torrada integral.',
+                fruit: 'Pera e Uva',
+                juice: 'Livre'
+            },
+            'quarta': {
+                meal: 'Arroz com Cenoura picada, Feijão, Carne bovina (Patinho), Couve refogado no Alho, Salada de Alface com Beterraba e Batata (frita ou cozida).',
+                fruit: 'Abacaxi e Morango',
+                juice: 'Laranja'
+            },
+            'quinta': {
+                meal: 'Macarrão e Filé de Peixe ou sardinha, Chuchu refogado, Salada de Tomate, Cebola e Salsinha.',
+                fruit: 'Manga e Goiaba',
+                juice: 'Livre'
+            },
+            'sexta': {
+                meal: 'Caldo Verde de Mandioca, Linguiça, Couve, Pimenta-do-reino, Caldo Knorr, Cebola e alho.(Ou Dia Livre)',
+                fruit: 'Mamão e Banana',
+                juice: 'Abacaxi'
+            },
+            'sabado': {
+                meal: 'Strogonoff de Frango ou de Boi, Arroz, Feijão e Ovo cozido.',
+                fruit: 'Laranja e Uva',
+                juice: 'Livre'
+            },
+            'domingo': {
+                meal: 'Macarrão com carne moída',
+                fruit: 'Abacaxi e Banana',
+                juice: 'Livre'
+            }
+        };
+
+        const initialShoppingListData = {
+            supermercado: [
+                { name: 'Arroz - 5kg', price: 40.00 },
+                { name: 'Feijão - 500g', price: 15.00 },
+                { name: 'Peito de Frango - 1kg', price: 35.00 },
+                { name: 'Tomate - 500g', price: 25.00 },
+                { name: 'Cenoura - 500g', price: 6.00 },
+                { name: 'Ovo - 12 unidades', price: 30.00 },
+                { name: 'Queijo - 400g', price: 40.00 },
+                { name: 'Abóbora - 1 unidade', price: 15.00 },
+                { name: 'Macarrão - 1 unidade', price: 5.00 },
+                { name: 'Pão integral - 1 Pacote', price: 10.00 },
+                { name: 'Patinho - 1kg', price: 50.00 },
+                { name: 'Alho - 200g', price: 15.00 },
+                { name: 'Couve - 1 unidade', price: 7.00 },
+                { name: 'Alface - 1 unidade', price: 12.00 },
+                { name: 'Beterraba - 1kg', price: 5.00 },
+                { name: 'Chuchu - 700g', price: 6.00 },
+                { name: 'Salsinha - 1 unidade', price: 7.00 },
+                { name: 'Cebola - 800g', price: 10.00 },
+                { name: 'Mandioca - 1kg', price: 15.00 },
+                { name: 'Extrato de Tomate - 1 unidade', price: 5.00 },
+                { name: 'Linguiça - 400g', price: 40.00 },
+                { name: 'Carne moída - 1kg', price: 40.00 },
+                { name: 'Cebolinha - 1 unidade', price: 7.00 },
+                { name: 'Creme de leite - 1 unidade', price: 7.00 },
+                { name: 'Batata inglesa - 1kg', price: 10.00 },
+                { name: 'Banana da Terra - 1 unidade', price: 15.00 },
+                { name: 'Sabonete - 1 unidade', price: 6.00 },
+                { name: 'Shampoo / condicionador - 1 unidade', price: 40.00 },
+                { name: 'Papel higiénico - 1 unidade', price: 30.00 }
+            ],
+            feira: [
+                { name: 'Melancia - 800g', price: 30.00 },
+                { name: 'Maçã - 700g', price: 20.00 },
+                { name: 'Pera - 700g', price: 20.00 },
+                { name: 'Uva - 1 unidade', price: 20.00 },
+                { name: 'Abacaxi - 1 unidade', price: 15.00 },
+                { name: 'Morango - 1 unidade', price: 20.00 },
+                { name: 'Goiaba - 800g', price: 15.00 },
+                { name: 'Mamão - 1 unidade', price: 20.00 },
+                { name: 'Banana - 800g', price: 15.00 },
+                { name: 'Laranja - 1kg', price: 20.00 }
+            ],
+            farmacia: [
+                { name: 'Lenço humedecido - 1 unidade', price: 15.00 },
+                { name: 'Fralda - 1 unidade', price: 80.00 },
+                { name: 'Creme dental - 1 unidade', price: 12.00 },
+                { name: 'Pomada - 1 unidade', price: 60.00 }
+            ],
+            peixaria: [
+                { name: 'Filé de peixe - 500g', price: 50.00 }
+            ]
+        };
+
+        // --- Funções de Inicialização e Carregamento de Dados ---
+
+        // Carrega dados do localStorage ou usa valores iniciais
+        function loadData() {
+            const storedMealData = JSON.parse(localStorage.getItem('mealData'));
+            if (storedMealData) {
+                Object.assign(initialMealData, storedMealData);
+            }
+            renderMealPages();
+
+            const storedShoppingList = JSON.parse(localStorage.getItem('shoppingList'));
+            if (storedShoppingList) {
+                shoppingList = storedShoppingList;
+            } else {
+                shoppingList = initialShoppingListData; // Usar dados iniciais se não houver no localStorage
+            }
+            renderShoppingLists();
+
+            const storedPurchaseLocations = JSON.parse(localStorage.getItem('purchaseLocations'));
+            if (storedPurchaseLocations) {
+                purchaseLocations = storedPurchaseLocations;
+            }
+            renderPurchaseLocationsSelect();
+
+            const storedPurchases = JSON.parse(localStorage.getItem('purchases'));
+            if (storedPurchases) {
+                purchases = storedPurchases;
+            }
+            // A chamada a renderResults() foi removida daqui para evitar o erro,
+            // pois a página 7 não está ativa no carregamento inicial.
+            // Ela será chamada quando o utilizador navegar para a página de resultados.
+
+
+            const storedPausedPurchase = JSON.parse(localStorage.getItem('pausedPurchase'));
+            if (storedPausedPurchase) {
+                pausedPurchase = storedPausedPurchase;
+                trackingItems = pausedPurchase.items;
+                purchaseStartedTime = pausedPurchase.startTime;
+                currentPurchaseLocation = pausedPurchase.location;
+                // Verificar se o elemento existe antes de tentar manipulá-lo
+                const pauseContinueBtn = document.getElementById('pause-continue-btn');
+                const purchaseLocationSelect = document.getElementById('purchase-location-select');
+                const addNewLocationInput = document.getElementById('add-new-location-input');
+
+                if (pauseContinueBtn) pauseContinueBtn.textContent = 'Continuação';
+                if (purchaseLocationSelect) purchaseLocationSelect.value = currentPurchaseLocation;
+                
+                renderTrackingItems();
+                updateRealtimeTotal();
+                // If a custom location was paused, ensure it's selected and the input is visible
+                if (purchaseLocationSelect && addNewLocationInput && !initialShoppingListData.hasOwnProperty(currentPurchaseLocation) && currentPurchaseLocation !== 'new-location') {
+                    purchaseLocationSelect.value = 'new-location';
+                    addNewLocationInput.value = currentPurchaseLocation;
+                    addNewLocationInput.style.display = 'block';
+                }
+            } else {
+                 // Reiniciar o acompanhamento se não houver compra pausada
+                trackingItems = [];
+                purchaseStartedTime = null;
+                const pauseContinueBtn = document.getElementById('pause-continue-btn');
+                const purchaseLocationSelect = document.getElementById('purchase-location-select');
+                const addNewLocationInput = document.getElementById('add-new-location-input');
+
+                if (pauseContinueBtn) pauseContinueBtn.textContent = 'Pausar Compra';
+                if (purchaseLocationSelect) purchaseLocationSelect.value = 'supermercado';
+                if (addNewLocationInput) addNewLocationInput.style.display = 'none';
+
+                renderTrackingItems();
+                updateRealtimeTotal();
+            }
+        }
+
+        // Salva dados no localStorage
+        function saveData(key, data) {
+            localStorage.setItem(key, JSON.stringify(data));
+        }
+
+        // --- Funções para Salvar Compra Pausada ---
+        function savePausedPurchase() {
+            let locationToSave = currentPurchaseLocation;
+            const addNewLocationInput = document.getElementById('add-new-location-input');
+            if (currentPurchaseLocation === 'new-location' && addNewLocationInput) {
+                const newLocationInputValue = addNewLocationInput.value.trim();
+                if (newLocationInputValue) {
+                    locationToSave = newLocationInputValue;
+                } else {
+                    locationToSave = 'Local Desconhecido'; // Fallback
+                }
+            }
+            pausedPurchase = {
+                items: JSON.parse(JSON.stringify(trackingItems)),
+                location: locationToSave,
+                startTime: purchaseStartedTime
+            };
+            saveData('pausedPurchase', pausedPurchase);
+        }
+
+        // Renderiza as páginas do cardápio com os dados carregados
+        function renderMealPages() {
+            for (const day in initialMealData) {
+                const dayElement = document.querySelector(`.day-section[data-day="${day}"]`);
+                if (dayElement) {
+                    const mealContent = dayElement.querySelector('.meal-content');
+                    const fruitContent = dayElement.querySelector('.fruit-content');
+                    const juiceContent = dayElement.querySelector('.juice-content');
+
+                    if (mealContent) mealContent.textContent = initialMealData[day].meal;
+                    if (fruitContent) fruitContent.textContent = initialMealData[day].fruit;
+                    if (juiceContent) juiceContent.textContent = initialMealData[day].juice;
+                }
+            }
+        }
+
+        // Renderiza as listas de compras
+        function renderShoppingLists() {
+            const supermercadoItems = document.getElementById('supermercado-items');
+            const feiraItems = document.getElementById('feira-items');
+            const farmaciaItems = document.getElementById('farmacia-items');
+            const peixariaItems = document.getElementById('peixaria-items');
+
+            // Limpa o conteúdo apenas se os elementos existirem
+            if (supermercadoItems) supermercadoItems.innerHTML = '';
+            if (feiraItems) feiraItems.innerHTML = '';
+            if (farmaciaItems) farmaciaItems.innerHTML = '';
+            if (peixariaItems) peixariaItems.innerHTML = '';
+
+            for (const section in shoppingList) {
+                const container = document.getElementById(section + '-items');
+                if (container) { // Verifica se o container existe antes de adicionar itens
+                    shoppingList[section].forEach(item => {
+                        const newItem = document.createElement('div');
+                        newItem.className = 'item';
+                        // Se o preço for 0, mostra "Preço a definir"
+                        const displayPrice = item.price > 0 ? `R$ ${item.price.toFixed(2).replace('.', ',')}` : 'Preço a definir';
+                        newItem.innerHTML = `
+                            <span class="item-name">${item.name}</span>
+                            <span class="item-price">${displayPrice}</span>
+                            <button class="remove-btn" onclick="removeItem(this, '${section}', '${item.name}')">×</button>
+                        `;
+                        container.appendChild(newItem);
+                    });
+                }
+            }
+            updateTotal(); // Atualiza o total estimado
+        }
+
+        // Renderiza o select de locais de compra
+        function renderPurchaseLocationsSelect() {
+            const select = document.getElementById('purchase-location-select');
+            if (select) { // Adiciona verificação para garantir que o elemento existe
+                select.innerHTML = '';
+                purchaseLocations.forEach(location => {
+                    const option = document.createElement('option');
+                    option.value = location;
+                    option.textContent = location.charAt(0).toUpperCase() + location.slice(1).replace('-', ' ');
+                    select.appendChild(option);
+                });
+                const newLocationOption = document.createElement('option');
+                newLocationOption.value = 'new-location';
+                newLocationOption.textContent = 'Adicionar Novo Local...';
+                select.appendChild(newLocationOption);
+                select.value = currentPurchaseLocation;
+                handleLocationChange(currentPurchaseLocation); // Garante que o input de novo local esteja visível/oculto corretamente
+            } else {
+                console.warn("Elemento 'purchase-location-select' não encontrado. Não é possível renderizar os locais de compra.");
+            }
+        }
+
+        // --- Funções do Turn.js ---
+
+        $(document).ready(function() {
+            $("#book").turn({
+                width: 400, /* Largura ajustada inicialmente, será redimensionada por JS */
+                height: 600, /* Altura ajustada inicialmente, será redimensionada por JS */
+                autoCenter: true,
+                duration: 600,
+                gradients: true,
+                elevation: 50,
+                acceleration: true,
+                display: 'single', /* Apenas uma página por vez */
+                page: 1,
+                pages: 7, // Total de páginas: Capa (1) + Cardápio (2) + Lista (2) + Acompanhamento (1) + Resultados (1) = 7
+                when: {
+                    turning: function(event, page, view) {
+                        console.log('Turning page to:', page);
+                        $(this).css('cursor', 'grabbing');
+                    },
+                    turned: function(event, page, view) {
+                        console.log('Turned page to:', page);
+                        $(this).css('cursor', 'grab');
+                        const pauseContinueBtn = document.getElementById('pause-continue-btn');
+                        if (page === 7) { // Se for a página de resultados, renderiza
+                            renderResults();
+                        } else if (page === 6 && pausedPurchase) {
+                            // Se voltar para acompanhamento e houver compra pausada, mostra o estado correto
+                            if (pauseContinueBtn) pauseContinueBtn.textContent = 'Continuação';
+                        } else if (page === 6 && !pausedPurchase) {
+                            if (pauseContinueBtn) pauseContinueBtn.textContent = 'Pausar Compra';
+                        }
+                    },
+                    start: function(event, pageObject, corner) {
+                        console.log('Drag started on page:', $(this).turn('page'));
+                        $(this).css('cursor', 'grabbing');
+                    },
+                    end: function(event, pageObject, corner) {
+                        console.log('Drag ended on page:', $(this).turn('page'));
+                        $(this).css('cursor', 'grab');
+                    }
+                }
+            });
+
+            // Adiciona listener para cliques nos cantos inferiores para navegação
+            $("#book").on('click', function(e) {
+                const bookElement = $(this);
+                const bookOffset = bookElement.offset();
+                const clickX = e.pageX - bookOffset.left;
+                const clickY = e.pageY - bookOffset.top;
+                const bookWidth = bookElement.width();
+                const bookHeight = bookElement.height();
+                
+                const clickThresholdWidth = bookWidth * 0.25; // 25% da largura de cada lado para clique
+                const clickThresholdHeight = bookHeight * 0.25; // 25% da altura da parte inferior para clique
+
+                // Verifica se o clique foi nos 25% inferiores da página
+                if (clickY > bookHeight - clickThresholdHeight) {
+                    // Verifica se o clique foi no canto inferior esquerdo
+                    if (clickX < clickThresholdWidth) {
+                        // Impedir navegação se o alvo for um elemento interativo
+                        if (!$(e.target).is('button, input, textarea, select, .modal-content')) {
+                            bookElement.turn('previous');
+                        }
+                    } 
+                    // Verifica se o clique foi no canto inferior direito
+                    else if (clickX > bookWidth - clickThresholdWidth) {
+                        // Impedir navegação se o alvo for um elemento interativo
+                        if (!$(e.target).is('button, input, textarea, select, .modal-content')) {
+                            bookElement.turn('next');
+                        }
+                    }
+                }
+            });
+
+            // Suporte a touch para dispositivos móveis
+            $("#book").on('touchstart mousedown', function(e) {
+                // e.stopPropagation(); // Pode interferir com o turn.js, descomentar se necessário
+            });
+
+            // Responsividade
+            function resizeBook() {
+                const windowWidth = $(window).width();
+                const windowHeight = $(window).height();
+                
+                const visualMargin = 20; /* Margem visual para o livro não tocar as bordas */
+
+                let availableWidth = windowWidth - (2 * visualMargin);
+                let availableHeight = windowHeight - (2 * visualMargin);
+
+                const aspectRatio = 2 / 3; /* (largura / altura) = (400 / 600) */
+
+                let bookWidth, bookHeight;
+
+                // Determinar se limitado pela largura ou altura
+                if (availableWidth / availableHeight > aspectRatio) {
+                    // Altura é o fator limitante
+                    bookHeight = availableHeight;
+                    bookWidth = availableHeight * aspectRatio;
+                } else {
+                    // Largura é o fator limitante
+                    bookWidth = availableWidth;
+                    bookHeight = availableWidth / aspectRatio;
+                }
+                
+                $("#book").turn("size", bookWidth, bookHeight);
+            }
+            
+            $(window).resize(resizeBook);
+            resizeBook();
+
+            loadData(); // Carrega os dados na inicialização
+        });
+
+        function goToResultsPage() {
+            $("#book").turn('page', 7); // Navega para a página de resultados (página 7)
+        }
+
+        // --- Funções de Modal Personalizadas ---
+
+        function openModal(modalId) {
+            const modalElement = document.getElementById(modalId);
+            if (modalElement) modalElement.style.display = 'flex';
+        }
+
+        function closeModal(modalId) {
+            const modalElement = document.getElementById(modalId);
+            if (modalElement) modalElement.style.display = 'none';
+        }
+
+        // --- Funções do Cardápio Semanal ---
+
+        function editDay(day) {
+            currentEditingDay = day;
+            const dayData = initialMealData[day];
+            
+            const mealInput = document.getElementById('meal-input');
+            const fruitInput = document.getElementById('fruit-input');
+            const juiceInput = document.getElementById('juice-input');
+
+            if (mealInput) mealInput.value = dayData.meal;
+            if (fruitInput) fruitInput.value = dayData.fruit;
+            if (juiceInput) juiceInput.value = dayData.juice;
+            
+            openModal('editModal');
+        }
+
+        function saveMeal() {
+            const mealInput = document.getElementById('meal-input');
+            const fruitInput = document.getElementById('fruit-input');
+            const juiceInput = document.getElementById('juice-input');
+
+            const meal = mealInput ? mealInput.value : '';
+            const fruit = fruitInput ? fruitInput.value : '';
+            const juice = juiceInput ? juiceInput.value : '';
+            
+            // Atualizar os dados no objeto e no localStorage
+            initialMealData[currentEditingDay] = { meal, fruit, juice };
+            saveData('mealData', initialMealData);
+            
+            // Atualizar a interface
+            renderMealPages();
+            closeModal('editModal');
+        }
+
+        // --- Funções da Lista de Compras ---
+
+        function addItem(section) {
+            currentSection = section;
+            const itemNameInput = document.getElementById('item-name-input');
+            // itemPriceInput foi removido do modal
+            if (itemNameInput) itemNameInput.value = '';
+            openModal('addItemModal');
+        }
+
+        function saveItem() {
+            const itemNameInput = document.getElementById('item-name-input');
+            // itemPriceInput foi removido do modal, então o preço inicial será 0
+            
+            const name = itemNameInput ? itemNameInput.value.trim() : '';
+            
+            if (name) {
+                // Adiciona o item à lista de compras da seção atual com preço 0
+                if (!shoppingList[currentSection]) {
+                    shoppingList[currentSection] = []; // Cria a seção se não existir
+                }
+                shoppingList[currentSection].push({ name: name, price: 0 }); // Preço inicial 0
+                saveData('shoppingList', shoppingList); // Salva no localStorage
+                renderShoppingLists(); // Atualiza a visualização
+                closeModal('addItemModal');
+            } else {
+                // Substituir alert por modal
+                openCustomAlertDialog('Por favor, preencha o nome do item.');
+            }
+        }
+
+        function removeItem(button, section, itemName) {
+            // Encontra o índice do item a ser removido
+            const itemIndex = shoppingList[section].findIndex(item => item.name === itemName);
+            if (itemIndex > -1) {
+                shoppingList[section].splice(itemIndex, 1); // Remove o item
+                saveData('shoppingList', shoppingList); // Salva no localStorage
+                button.parentElement.remove(); // Remove do DOM
+                updateTotal(); // Atualiza o total
+            }
+        }
+
+        function updateTotal() {
+            const items = document.querySelectorAll('.item-list .item-price');
+            let total = 0;
+            
+            items.forEach(item => {
+                const priceText = item.textContent;
+                // Só soma se não for "Preço a definir"
+                if (priceText !== 'Preço a definir') {
+                    const price = parseFloat(priceText.replace('R$ ', '').replace(',', '.'));
+                    total += price;
+                }
+            });
+            
+            const totalPriceElement = document.getElementById('total-price');
+            if (totalPriceElement) { // Adiciona verificação para garantir que o elemento existe
+                totalPriceElement.textContent = `R$ ${total.toFixed(2).replace('.', ',')}`;
+            }
+        }
+
+        // --- Funções de Acompanhamento das Compras ---
+
+        function handleLocationChange(value) {
+            currentPurchaseLocation = value;
+            const newLocationInput = document.getElementById('add-new-location-input');
+            if (newLocationInput) { // Verifica se o input existe
+                if (value === 'new-location') {
+                    newLocationInput.style.display = 'block';
+                    newLocationInput.value = ''; // Limpa o input
+                    newLocationInput.focus();
+                } else {
+                    newLocationInput.style.display = 'none';
+                }
+            }
+        }
+
+        function filterShoppingList() {
+            const searchInput = document.getElementById('tracking-item-search');
+            const searchValue = searchInput ? searchInput.value.toLowerCase().trim() : '';
+            const suggestionsContainer = document.getElementById('search-suggestions');
+            const addCustomItemBtn = document.getElementById('add-custom-item-btn');
+
+            if (suggestionsContainer) suggestionsContainer.innerHTML = '';
+            if (suggestionsContainer) suggestionsContainer.style.display = 'none';
+            if (addCustomItemBtn) addCustomItemBtn.style.display = 'none'; // Oculta por padrão
+
+            if (searchValue.length > 0) {
+                let foundSuggestions = [];
+                for (const section in shoppingList) {
+                    // Evita a seção 'other' para sugestões da lista pré-definida
+                    if (section !== 'other') {
+                        shoppingList[section].forEach(item => {
+                            if (item.name.toLowerCase().includes(searchValue)) {
+                                foundSuggestions.push(item);
+                            }
+                        });
+                    }
+                }
+
+                if (foundSuggestions.length > 0 && suggestionsContainer) {
+                    foundSuggestions.forEach(item => {
+                        // Exibe o preço original da lista de compras para referência
+                        const displayPrice = item.price > 0 ? ` (R$ ${item.price.toFixed(2).replace('.', ',')})` : ' (Preço a definir)';
+                        const suggestionDiv = document.createElement('div');
+                        suggestionDiv.textContent = `${item.name}${displayPrice}`;
+                        suggestionDiv.onclick = () => selectTrackingItem(item);
+                        suggestionsContainer.appendChild(suggestionDiv);
+                    });
+                    suggestionsContainer.style.display = 'block';
+                } else if (addCustomItemBtn) {
+                    // Se não encontrou sugestões, mostra o botão para adicionar item personalizado
+                    addCustomItemBtn.style.display = 'block';
+                }
+            }
+        }
+
+        function selectTrackingItem(item) {
+            // Ao selecionar um item da lista, o realPrice é inicializado com o preço da lista ou 0 se não houver
+            addTrackingItem({ ...item, quantity: 1, realPrice: item.price || 0 }); 
+            const searchInput = document.getElementById('tracking-item-search');
+            const suggestionsContainer = document.getElementById('search-suggestions');
+            const addCustomItemBtn = document.getElementById('add-custom-item-btn');
+
+            if (searchInput) searchInput.value = '';
+            if (suggestionsContainer) suggestionsContainer.style.display = 'none';
+            if (addCustomItemBtn) addCustomItemBtn.style.display = 'none';
+        }
+
+        function addNewTrackingItem() {
+            const searchInput = document.getElementById('tracking-item-search');
+            const itemName = searchInput ? searchInput.value.trim() : '';
+
+            if (itemName) {
+                // Abre um modal para o utilizador inserir o preço real para o item personalizado
+                openCustomItemPriceModal(itemName);
+            }
+        }
+
+        function openCustomItemPriceModal(itemName) {
+            const customPriceModal = `
+                <div id="customItemPriceModal" class="modal" style="display: flex;">
+                    <div class="modal-content">
+                        <h3>Adicionar Item Personalizado</h3>
+                        <label>Nome do Item:</label>
+                        <input type="text" value="${itemName}" readonly>
+                        <label for="custom-item-real-price">Preço Real (R$):</label>
+                        <input type="number" id="custom-item-real-price" step="0.01">
+                        <div class="modal-buttons">
+                            <button class="modal-btn cancel-btn" onclick="closeModal('customItemPriceModal'); document.getElementById('tracking-item-search').value = ''; if(document.getElementById('add-custom-item-btn')) document.getElementById('add-custom-item-btn').style.display = 'none';">Cancelar</button>
+                            <button class="modal-btn save-btn" onclick="addCustomItemWithPrice()">Adicionar</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            $('body').append(customPriceModal); // Adiciona o modal ao corpo
+        }
+
+        function addCustomItemWithPrice() {
+            const itemNameInput = document.querySelector('#customItemPriceModal input[readonly]');
+            const realPriceInput = document.getElementById('custom-item-real-price');
+
+            const itemName = itemNameInput ? itemNameInput.value : '';
+            const realPrice = realPriceInput ? parseFloat(realPriceInput.value) : NaN;
+
+            if (itemName && !isNaN(realPrice) && realPrice >= 0) {
+                addTrackingItem({ name: itemName, price: 0, quantity: 1, realPrice: realPrice }); // price é 0 para itens personalizados
+                const searchInput = document.getElementById('tracking-item-search');
+                const addCustomItemBtn = document.getElementById('add-custom-item-btn');
+                if (searchInput) searchInput.value = '';
+                if (addCustomItemBtn) addCustomItemBtn.style.display = 'none';
+                closeModal('customItemPriceModal');
+            } else {
+                // Substituir alert por modal
+                openCustomAlertDialog('Por favor, insira um preço real válido para o item personalizado.');
+            }
+        }
+
+        function addTrackingItem(item) {
+            // Verifica se o item já está na lista de acompanhamento e incrementa a quantidade
+            const existingItemIndex = trackingItems.findIndex(tItem => tItem.name === item.name);
+            if (existingItemIndex > -1) {
+                trackingItems[existingItemIndex].quantity++;
+            } else {
+                trackingItems.push({ ...item });
+            }
+            renderTrackingItems();
+            updateRealtimeTotal();
+            if (!purchaseStartedTime && !pausedPurchase) {
+                purchaseStartedTime = new Date().toISOString(); // Marca o início da compra se for a primeira
+            }
+            savePausedPurchase(); // Salva o estado atual como compra pausada
+        }
+
+        function renderTrackingItems() {
+            const trackingListContainer = document.getElementById('tracking-item-list');
+            if (!trackingListContainer) {
+                console.warn("Elemento 'tracking-item-list' não encontrado. Não é possível renderizar os itens de acompanhamento.");
+                return;
+            }
+            trackingListContainer.innerHTML = '';
+
+            if (trackingItems.length === 0) {
+                trackingListContainer.innerHTML = '<p style="text-align: center; color: #777;">Nenhum item em acompanhamento ainda.</p>';
+                return;
+            }
+
+            trackingItems.forEach((item, index) => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'tracking-item';
+                itemDiv.innerHTML = `
+                    <div class="tracking-item-details">
+                        <span class="tracking-item-name">${item.name}</span>
+                        <span class="tracking-item-real-price">R$ ${item.realPrice.toFixed(2).replace('.', ',')} /unidade</span>
+                    </div>
+                    <div class="tracking-item-controls">
+                        <button class="quantity-btn" onclick="adjustQuantity(${index}, -1)">-</button>
+                        <span class="quantity-display">${item.quantity}</span>
+                        <button class="quantity-btn" onclick="adjustQuantity(${index}, 1)">+</button>
+                        <button class="remove-btn" onclick="removeTrackingItem(${index})">×</button>
+                        <span class="tracking-item-total">R$ ${(item.realPrice * item.quantity).toFixed(2).replace('.', ',')}</span>
+                    </div>
+                `;
+                trackingListContainer.appendChild(itemDiv);
+            });
+        }
+
+        function adjustQuantity(index, change) {
+            if (trackingItems[index]) {
+                const newQuantity = trackingItems[index].quantity + change;
+                if (newQuantity >= 0) { // Não permite quantidade negativa
+                    trackingItems[index].quantity = newQuantity;
+                    if (newQuantity === 0) {
+                        removeTrackingItem(index); // Remove se a quantidade chegar a zero
+                    }
+                    renderTrackingItems();
+                    updateRealtimeTotal();
+                    savePausedPurchase(); // Salva o estado atual como compra pausada
+                }
+            }
+        }
+
+        function removeTrackingItem(index) {
+            trackingItems.splice(index, 1);
+            renderTrackingItems();
+            updateRealtimeTotal();
+            savePausedPurchase(); // Salva o estado atual como compra pausada
+            if (trackingItems.length === 0) {
+                purchaseStartedTime = null; // Reinicia o tempo se não houver itens
+            }
+        }
+
+        function updateRealtimeTotal() {
+            let total = 0;
+            trackingItems.forEach(item => {
+                total += item.realPrice * item.quantity;
+            });
+            const realtimeTotalPrice = document.getElementById('realtime-total-price');
+            if (realtimeTotalPrice) { // Verifica se o elemento existe
+                realtimeTotalPrice.textContent = `R$ ${total.toFixed(2).replace('.', ',')}`;
+            }
+        }
+
+        function finalizePurchase() {
+            if (trackingItems.length === 0) {
+                // Substituir alert por modal
+                openCustomAlertDialog('Adicione itens à lista antes de finalizar a compra.');
+                return;
+            }
+            openModal('confirmFinalizeModal');
+        }
+
+        function confirmFinalizePurchase() {
+            closeModal('confirmFinalizeModal');
+            
+            const now = new Date();
+            const monthNames = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+            const month = monthNames[now.getMonth()];
+            const formattedDate = now.toLocaleDateString('pt-BR');
+            const formattedTime = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+            // Obter o local da compra atual. Se for 'new-location', pegar o valor do input.
+            let finalPurchaseLocation = currentPurchaseLocation;
+            const addNewLocationInput = document.getElementById('add-new-location-input');
+            if (currentPurchaseLocation === 'new-location' && addNewLocationInput) {
+                const newLocationInputValue = addNewLocationInput.value.trim();
+                if (newLocationInputValue) {
+                    finalPurchaseLocation = newLocationInputValue;
+                    addPurchaseLocation(finalPurchaseLocation); // Adiciona o novo local à lista de locais
+                } else {
+                    finalPurchaseLocation = 'Local Desconhecido'; // Fallback se o novo local estiver vazio
+                }
+            }
+
+            const newPurchase = {
+                id: Date.now(),
+                items: JSON.parse(JSON.stringify(trackingItems)), // Clone para não modificar o original
+                total: parseFloat(document.getElementById('realtime-total-price').textContent.replace('R$ ', '').replace(',', '.')),
+                date: formattedDate,
+                time: formattedTime,
+                location: finalPurchaseLocation,
+                startTime: purchaseStartedTime // Data/hora de início da compra
+            };
+
+            purchases.unshift(newPurchase); // Adiciona ao início para mostrar os mais recentes primeiro
+            saveData('purchases', purchases);
+
+            // Limpa a lista de acompanhamento e o estado de pausa
+            trackingItems = [];
+            purchaseStartedTime = null;
+            pausedPurchase = null;
+            saveData('pausedPurchase', null);
+            const trackingItemSearch = document.getElementById('tracking-item-search');
+            const pauseContinueBtn = document.getElementById('pause-continue-btn');
+            const purchaseLocationSelect = document.getElementById('purchase-location-select');
+            
+            if (trackingItemSearch) trackingItemSearch.value = '';
+            if (pauseContinueBtn) pauseContinueBtn.textContent = 'Pausar Compra';
+            if (purchaseLocationSelect) purchaseLocationSelect.value = 'supermercado';
+            if (addNewLocationInput) addNewLocationInput.style.display = 'none';
+
+            renderTrackingItems();
+            updateRealtimeTotal();
+
+            const purchaseFinishedMessage = document.getElementById('purchase-finished-message');
+            if (purchaseFinishedMessage) purchaseFinishedMessage.textContent = `Compra finalizada do mês de ${month}!`;
+            openModal('purchaseFinishedModal');
+        }
+
+        function togglePausePurchase() {
+            if (pausedPurchase) {
+                continuePurchase();
+            } else {
+                pausePurchase();
+            }
+        }
+
+        function pausePurchase() {
+            if (trackingItems.length === 0) {
+                // Substituir alert por modal
+                openCustomAlertDialog('Adicione itens à lista antes de pausar a compra.');
+                return;
+            }
+
+            let countdown = 20;
+            const countdownDisplay = document.getElementById('countdown-display');
+            if (countdownDisplay) countdownDisplay.textContent = countdown;
+            openModal('pausePurchaseModal');
+
+            pauseCountdownInterval = setInterval(() => {
+                countdown--;
+                if (countdownDisplay) countdownDisplay.textContent = countdown;
+                if (countdown <= 0) {
+                    clearInterval(pauseCountdownInterval);
+                    confirmPause(); // Pausa automaticamente
+                }
+            }, 1000);
+        }
+
+        function confirmPause() {
+            clearInterval(pauseCountdownInterval);
+            closeModal('pausePurchaseModal');
+            
+            savePausedPurchase(); // Guarda o estado atual antes de mostrar a mensagem de pausa
+            const pauseContinueBtn = document.getElementById('pause-continue-btn');
+            if (pauseContinueBtn) pauseContinueBtn.textContent = 'Continuação';
+            openModal('purchasePausedModal');
+        }
+
+        function cancelPause() {
+            clearInterval(pauseCountdownInterval);
+            closeModal('pausePurchaseModal');
+        }
+
+        function continuePurchase() {
+            if (pausedPurchase) {
+                trackingItems = JSON.parse(JSON.stringify(pausedPurchase.items));
+                currentPurchaseLocation = pausedPurchase.location; // Restaura o local real
+
+                // Atualizar o select e o input de novo local, se aplicável
+                const purchaseLocationSelect = document.getElementById('purchase-location-select');
+                const newLocationInput = document.getElementById('add-new-location-input');
+
+                if (purchaseLocationSelect) purchaseLocationSelect.value = currentPurchaseLocation;
+                
+                // Verifica se o local restaurado é um dos locais padrão ou se é um novo local já adicionado
+                if (purchaseLocationSelect && newLocationInput) {
+                    if (purchaseLocations.includes(currentPurchaseLocation) && currentPurchaseLocation !== 'new-location') {
+                        purchaseLocationSelect.value = currentPurchaseLocation;
+                        newLocationInput.style.display = 'none';
+                    } else {
+                        // É um local personalizado. Precisamos garantir que a opção 'new-location' esteja selecionada
+                        // e o valor do local personalizado apareça no input.
+                        purchaseLocationSelect.value = 'new-location';
+                        newLocationInput.value = currentPurchaseLocation;
+                        newLocationInput.style.display = 'block';
+                    }
+                }
+
+                purchaseStartedTime = pausedPurchase.startTime; // Mantém o tempo de início original
+
+                renderTrackingItems();
+                updateRealtimeTotal();
+                pausedPurchase = null; // Limpa o estado de pausa após continuar
+                saveData('pausedPurchase', null);
+                const pauseContinueBtn = document.getElementById('pause-continue-btn');
+                if (pauseContinueBtn) pauseContinueBtn.textContent = 'Pausar Compra'; // Volta ao texto original
+            }
+        }
+        
+        // --- Funções da Página de Resultados ---
+
+        function renderResults() {
+            const resultsListContainer = document.getElementById('results-list');
+
+            if (!resultsListContainer) {
+                console.error("Elemento 'results-list' não encontrado. Não é possível renderizar os resultados.");
+                return; // Sair se o contêiner não for encontrado
+            }
+
+            // Limpa a lista existente, mas mantém a mensagem de "nenhum resultado"
+            resultsListContainer.innerHTML = '<p id="no-results-message" style="text-align: center; color: #777;">Nenhuma compra finalizada ainda.</p>';
+            const noResultsMessage = resultsListContainer.querySelector('#no-results-message');
+
+            if (noResultsMessage) {
+                noResultsMessage.style.display = purchases.length === 0 ? 'block' : 'none';
+            }
+
+
+            purchases.forEach(purchase => {
+                const cardSummary = document.createElement('div');
+                cardSummary.className = 'result-card-summary';
+                cardSummary.onclick = () => showPurchaseDetail(purchase);
+                cardSummary.innerHTML = `
+                    <h4>Compra em ${purchase.location}</h4>
+                    <p>Data: ${purchase.date} às ${purchase.time}</p>
+                    <p>Total: R$ ${purchase.total.toFixed(2).replace('.', ',')}</p>
+                `;
+                resultsListContainer.appendChild(cardSummary);
+            });
+        }
+
+        // Adiciona a função para fazer o download da imagem
+        function downloadPurchaseDetailPng(imgData) {
+            const a = document.createElement('a');
+            a.href = imgData;
+            a.download = `compra_detalhes_${Date.now()}.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            openCustomAlertDialog('Os detalhes da compra foram baixados como PNG.');
+        }
+
+        function showPurchaseDetail(purchase) {
+            const detailLocation = document.getElementById('detail-location');
+            const detailDate = document.getElementById('detail-date');
+            const detailTime = document.getElementById('detail-time');
+            const detailItemsList = document.getElementById('detail-items-list');
+            const detailTotalPrice = document.getElementById('detail-total-price');
+
+            if (detailLocation) detailLocation.textContent = purchase.location;
+            if (detailDate) detailDate.textContent = purchase.date;
+            if (detailTime) detailTime.textContent = purchase.time;
+
+            if (detailItemsList) detailItemsList.innerHTML = '';
+            if (detailItemsList) {
+                purchase.items.forEach(item => {
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'detail-item';
+                    itemDiv.innerHTML = `
+                        <span class="item-info">${item.name} (x${item.quantity})</span>
+                        <span class="item-qty-price">R$ ${(item.realPrice * item.quantity).toFixed(2).replace('.', ',')}</span>
+                    `;
+                    detailItemsList.appendChild(itemDiv);
+                });
+            }
+
+            if (detailTotalPrice) detailTotalPrice.textContent = `R$ ${purchase.total.toFixed(2).replace('.', ',')}`;
+            openModal('purchaseDetailModal');
+        }
+
+        function sharePurchaseDetail() {
+            const cardContent = document.getElementById('purchase-detail-card-content');
+            if (!cardContent) {
+                console.error("Elemento 'purchase-detail-card-content' não encontrado. Não é possível compartilhar.");
+                openCustomAlertDialog('Erro ao preparar os detalhes da compra para compartilhar.');
+                return;
+            }
+
+            html2canvas(cardContent, { scale: 2 }).then(canvas => {
+                const imgData = canvas.toDataURL('image/png');
+
+                // Tenta usar a API de compartilhamento nativa se disponível
+                if (navigator.share) {
+                    navigator.share({
+                        title: 'Detalhes da Compra',
+                        text: 'Confira os detalhes da minha compra!',
+                        url: imgData // Compartilhar a imagem como um URL de dados
+                    }).catch((error) => {
+                        console.warn('Falha ao usar a API de compartilhamento nativa, tentando download:', error);
+                        downloadPurchaseDetailPng(imgData); // Fallback para download em caso de falha de partilha
+                    });
+                } else {
+                    downloadPurchaseDetailPng(imgData); // Fallback para download se a API de partilha não estiver disponível
+                }
+            });
+        }
+
+        // --- Funções para Gerenciar Locais de Compra ---
+        function addPurchaseLocation(newLocation) {
+            if (!purchaseLocations.includes(newLocation)) {
+                purchaseLocations.push(newLocation);
+                saveData('purchaseLocations', purchaseLocations);
+                renderPurchaseLocationsSelect();
+            }
+        }
+
+        // Event listener para o input de novo local
+        const addNewLocationInput = document.getElementById('add-new-location-input');
+        if (addNewLocationInput) { // Verifica se o input existe antes de adicionar o event listener
+            addNewLocationInput.addEventListener('change', function() {
+                const newLocation = this.value.trim();
+                if (newLocation && newLocation !== 'new-location') {
+                    addPurchaseLocation(newLocation);
+                    currentPurchaseLocation = newLocation;
+                    const purchaseLocationSelect = document.getElementById('purchase-location-select');
+                    if (purchaseLocationSelect) purchaseLocationSelect.value = newLocation;
+                    this.style.display = 'none';
+                }
+            });
+        }
+
+        // --- Modal de Alerta Personalizado (Substitui alert()) ---
+        function openCustomAlertDialog(message) {
+            const customAlertDialogHtml = `
+                <div id="customAlertDialog" class="modal" style="display: flex;">
+                    <div class="modal-content">
+                        <h3>Atenção!</h3>
+                        <p style="text-align: center; margin-bottom: 20px;">${message}</p>
+                        <div class="modal-buttons" style="justify-content: center;">
+                            <button class="modal-btn confirm-btn" onclick="closeModal('customAlertDialog')">OK</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            $('body').append(customAlertDialogHtml);
+        }
+
+        // Fechar modais clicando fora
+        window.onclick = function(event) {
+            // Lista de IDs de modais que podem ser fechados clicando fora
+            const modalIds = ['editModal', 'addItemModal', 'confirmFinalizeModal', 'purchaseFinishedModal', 
+                              'pausePurchaseModal', 'purchasePausedModal', 'purchaseDetailModal', 'customItemPriceModal', 'customAlertDialog'];
+            
+            modalIds.forEach(id => {
+                const modal = document.getElementById(id);
+                if (modal && event.target === modal) {
+                    closeModal(id);
+                }
+            });
+        }
+    </script>
+</body>
+</html>
